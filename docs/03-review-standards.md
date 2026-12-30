@@ -14,8 +14,9 @@ Every conversion must clear all of these before merge, tracked as
 explicit checklist items on the conversion's tracker row:
 
 1. **Every `REQUIRES_DECISION` finding from the deterministic scan is
-   resolved or explicitly deferred with a named owner and date** — not
-   silently translated around. This is mechanically checkable (see
+   resolved** — not silently translated around. While a job is in review
+   a decision may be deferred with a named owner and date, but the job
+   can't merge or count as done until it is made. This is mechanically checkable (see
    `oracle-to-mongo-migrator`'s `check.py`, which verifies every such
    finding has a matching inline `TODO(migration)` comment, alongside
    checking the class name, compilation, and that a multi-table job runs
@@ -56,7 +57,7 @@ the jobs that actually need rigor:
 | Tier | When it applies | Required testing |
 |---|---|---|
 | **Tier 1 — full comparison** | Touches money, inventory, or anything with an external contract (an API consumer, a partner integration) | Unit tests covering every branch, plus a behavior comparison against real Oracle in a containerized environment, including concurrent-session edge cases |
-| **Tier 2 — behavior tests, no live comparison** | Any `REQUIRES_DECISION` finding, but no money/inventory/external-contract exposure | Unit tests covering every branch and the specific flagged risk, run against a real MongoDB instance (not mocked) |
+| **Tier 2 — behavior tests, no live comparison** | Any `REQUIRES_DECISION` or `REVIEW` finding, but no money/inventory/external-contract exposure | Unit tests covering every branch and the specific flagged risk, run against a real MongoDB instance (not mocked) |
 | **Tier 3 — standard unit tests** | Low-risk jobs (clean scan result) | Standard unit test coverage; no mandated live comparison |
 
 A job's tier is set when it enters the queue (per

@@ -17,9 +17,10 @@ Dev-and-testing-complete, specifically meaning all four of the following
 1. **Translated** — the Java/MongoDB equivalent exists and compiles.
 2. **Flagged** — every structural ambiguity the migration tool's
    deterministic registry or the engineer's own read of the source
-   surfaced has either been resolved with an explicit decision, or is
-   logged as an open item in the conversion's tracker row (see
-   `templates/conversion-tracker-template.md`) — never silently dropped.
+   surfaced has been resolved with an explicit decision. Until then it
+   is logged as an open item in the conversion's tracker row (see
+   `templates/conversion-tracker-template.md`) — never silently dropped —
+   and the job isn't done.
 3. **Tested against real behavior**, not just compiled — unit tests at
    minimum; a behavior comparison against the original Oracle job for
    anything touching money, inventory, or anything else where "close

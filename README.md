@@ -54,7 +54,8 @@ compounds in value immediately afterward.
 flowchart LR
     PB[This playbook<br/>process + templates] -->|governs how work moves| MIG[oracle-to-mongo-migrator<br/>the tool that does the conversion]
     PB -->|defines the review bar| MIG
-    MIG -->|surfaces incidents| INC[docs/07-incident-and-rollback-playbook.md]
+    MIG -->|produces| JOBS[converted jobs in production]
+    JOBS -->|surface incidents| INC[docs/07-incident-and-rollback-playbook.md]
     INC -->|same format as| PIPE[resilient-order-pipeline<br/>docs/postmortems/]
     PB -->|tracks cadence for| METRICS[docs/06-metrics-and-reporting.md]
 ```

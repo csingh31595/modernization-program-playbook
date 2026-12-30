@@ -13,7 +13,7 @@ from Slack threads or memory during a status meeting.
 | Owner | (engineer name) | One named owner, always — never "the team" |
 | Reviewer (assigned in advance) | (reviewer name) | Per `docs/05-onboarding-new-engineers.md`'s "no ad hoc reviewer" rule |
 | Status | In review | One of: Not started / In progress / In review / Blocked / Dev-and-testing-complete |
-| `REQUIRES_DECISION` findings | `sequence_identity` (resolved: ObjectId), `multi_table_transaction` (resolved: explicit session) | Every finding listed, with its resolution or explicit deferral + owner + date |
+| `REQUIRES_DECISION` findings | `sequence_identity` (resolved: ObjectId), `multi_table_transaction` (resolved: explicit session) | Every finding listed, with its resolution, or owner + date while still open. None open at dev-and-testing-complete |
 | Known remaining differences from Oracle | `detail` field byte-length; sequence gap on retry | Per `docs/03-review-standards.md` point 5 — honestly listed, not hidden |
 | Rollback procedure documented? | Yes — see job's `examples/` entry | Required before "dev-and-testing-complete" |
 | Escalations raised | 1 (stock-lock retry behavior, resolved 2026-12-18) | Cross-reference the risk register |

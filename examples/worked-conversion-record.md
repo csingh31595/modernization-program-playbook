@@ -32,7 +32,7 @@ sequenced early, with **Tier 1 — full comparison** testing assigned per
 | Status | In review (not dev-and-testing-complete: open decisions have no named owner or date yet) |
 | `REQUIRES_DECISION` findings | `multi_table_transaction` (resolved: explicit MongoDB transaction), `row_locking` (stock lock changed to write-before-read with a 30s retry limit; difference remains), `savepoint` (open — replaced by writing the status back), `sequence_identity` (open — counters vs. ObjectId, gaps on retry) |
 | Known remaining differences from Oracle | `detail` field byte-length (multibyte SKUs); refund ID sequence gap after a retry; a stock row busy for more than 30s fails the run |
-| Rollback procedure documented? | Yes |
+| Rollback procedure documented? | Not yet |
 
 ## What actually happened, mapped to this playbook
 
@@ -71,8 +71,8 @@ escalate to tech lead same day, pause "in review" status until resolved.
 `docs/01-program-overview.md`'s definition of "done" — all four
 properties, not three of four — this job's open decisions stay listed on
 its tracker row, not resolved by default because a deadline arrived.
-Until each has a named owner and date, checklist item 1 isn't met and the
-job isn't done.
+Until each decision is made, checklist item 1 isn't met and the job isn't
+done. The rollback procedure also still needs writing.
 
 ## Risk register entries (as they would appear)
 

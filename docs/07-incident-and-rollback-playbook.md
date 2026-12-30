@@ -13,7 +13,8 @@ specific to this program's risk model.
 
 1. **Does the misbehavior involve data loss or a duplicate side effect
    (e.g., a payment applied twice, inventory decremented incorrectly)?**
-   → Roll back to the legacy Oracle job immediately. Do not attempt a
+   → Stop the converted job immediately and roll back to the legacy
+   Oracle job (see "Rollback mechanics" below). Do not attempt a
    forward-fix under production pressure — this is exactly the scenario
    `docs/03-review-standards.md`'s Tier 1 testing exists to prevent, and
    if it happened anyway, the safest recovery is the well-understood
@@ -43,6 +44,25 @@ specific to this program's risk model.
   listed as one of the four core properties in
   `docs/01-program-overview.md`, because it's specifically about
   recovery rather than correctness.
+
+## Data written since cutover
+
+Switching back the code is not enough. Whatever the converted job wrote
+to MongoDB is missing from Oracle, so rerunning the legacy job against
+stale tables could skip work or repeat it, such as issuing a refund
+twice. A rollback therefore runs in this order:
+
+1. **Stop the converted job**, and anything else writing the same data.
+2. **List what it wrote since cutover**, including side effects already
+   seen outside the database (payments, refunds, messages, IDs handed
+   out).
+3. **Reconcile that into Oracle**, including moving sequences past any
+   identifiers already used.
+4. **Verify the two agree**, then re-enable the legacy job.
+
+Each job's rollback procedure states how to do steps 2–4, and is
+rehearsed before cutover. A job whose writes can't be traced or copied
+back doesn't have a rollback option yet.
 
 ## Postmortem requirements
 
