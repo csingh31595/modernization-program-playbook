@@ -2,60 +2,49 @@
 
 ## Goal
 
-A new engineer ships their first reviewed, merged conversion within their
-first two weeks — not because the work is trivial, but because the
-onboarding path is deliberately structured to get them there with real
-support, not by assigning easy work indefinitely.
+A new engineer ships a reviewed, merged conversion in their first two weeks. The
+work isn't trivial, so the plan gives them real support to get there. It doesn't
+just hand them easy tickets.
+
+## Before day 1
+
+Set these up so week one isn't lost to installs: Claude Code (signed in), Python
+3.11+, JDK 17+, Maven, Docker with about 7 GB free for the MongoDB and Oracle
+images, and repo access. The migrator's README has the steps.
 
 ## Week 1
 
-- **Day 1–2: read, don't code.** Read this playbook in full, plus
-  `oracle-to-mongo-migrator`'s `docs/DESIGN.md` and its 5 ADRs — the goal
-  is understanding *why* the process and the tool are shaped the way
-  they are, not memorizing steps. Pair with a tech lead to walk through
-  one real example end to end, using
-  `examples/worked-conversion-record.md` as the concrete walkthrough.
-- **Day 3–5: shadow a live conversion.** Sit with another engineer
-  (not necessarily the tech lead) while they work a real Tier 3
-  (low-risk) job from the standing pool, through to review and merge.
-  The new engineer doesn't drive, but asks questions at every step —
-  especially "why did the scan flag that" and "why did you choose that
-  identity strategy."
+- **Days 1–2: read, no coding.** This playbook, plus
+  `oracle-to-mongo-migrator`'s `docs/DESIGN.md` and its 5 ADRs. The aim is to
+  understand why things are done this way. Then walk through
+  `examples/worked-conversion-record.md` with the tech lead.
+- **Days 3–5: shadow a live conversion.** Sit with an engineer working a Tier 3
+  job from the standing pool, through review and merge. They drive, you ask
+  questions, especially "why did the scan flag that?" and "why that identity
+  strategy?"
 
 ## Week 2
 
-- **A Tier 3 job from the standing pool, assigned individually.** Low
-  risk by design (per `docs/02-sequencing-and-prioritization.md`'s
-  sequencing rule, exactly this kind of job exists specifically to give
-  newer engineers early, real wins) — but reviewed with the full
-  checklist from `docs/03-review-standards.md`, not a lighter bar. The
-  standard doesn't change for a first conversion; only the risk tier of
-  the job assigned does.
-- **A reviewer is assigned in advance**, not found ad hoc when the PR is
-  ready — removes a common first-conversion friction point (a PR sitting
-  unreviewed because nobody was explicitly on the hook for it).
+- **Take your own Tier 3 job from the standing pool**
+  (`docs/02-sequencing-and-prioritization.md`). It's low risk, but it gets
+  the full checklist in `docs/03-review-standards.md`. The bar doesn't drop for a
+  first conversion.
+- **Your reviewer is named up front**, so your PR doesn't sit waiting for someone
+  to pick it up.
 
-## By end of week 2
+## By the end of week 2
 
-- First conversion merged, or in final review with a named blocker and
-  owner if not.
-- The new engineer has a risk-register entry of their own, if they
-  escalated anything — proof the escalation path isn't just theoretical
-  from their very first conversion.
+- The first conversion is merged, or in final review with a named blocker and
+  owner.
+- If anything was escalated, the new engineer has their own risk register entry.
 
-## What onboarding deliberately does NOT do
+## Two things we don't do
 
-- **Does not start with a Tier 1 (full-comparison) job.** Not because a
-  new engineer can't handle complexity, but because the behavior-testing
-  infrastructure (containerized Oracle comparison, concurrent-session
-  edge cases) has its own learning curve that's better separated from
-  learning the core conversion workflow.
-- **Does not treat the onboarding checklist as optional for an
-  experienced hire.** An engineer who's done similar migration work
-  elsewhere still reads this playbook and shadows a live conversion —
-  the tool's specific registry categories and this program's specific
-  review bar aren't assumed knowledge just because the general skill is
-  familiar.
+- **Start someone on a Tier 1 job.** It's not about ability. The Oracle
+  comparison and concurrency testing take their own learning, and it's easier to
+  learn the basic workflow first.
+- **Skip onboarding for experienced hires.** Someone who has done migrations
+  before still reads this and shadows a job. The migrator's categories and our
+  review bar are specific to this work.
 
-See `templates/onboarding-checklist-template.md` for the literal
-day-by-day checklist a tech lead runs through with each new engineer.
+The day-by-day list is in `templates/onboarding-checklist-template.md`.

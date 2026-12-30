@@ -1,92 +1,74 @@
 # Worked Example: `release_expired_holds`
 
-A real conversion mapped onto this playbook's process after the fact,
-using the actual migration documented in `oracle-to-mongo-migrator`'s
-`examples/holds-run/`. This is the single best illustration of why the
-process is shaped the way it is — nearly every doc in this playbook
-exists because of a version of what happened here.
+This takes one sample job through the playbook after the fact, using the
+migration in `oracle-to-mongo-migrator`'s `examples/holds-run/`. It's the best
+illustration I have of why the process looks the way it does.
 
-The code, the failures and the test results are real. The tracker row,
-risk register entries and escalation show how the process would record
-them.
+The code, the failures and the test results are real. The tracker row, register
+entries and escalation show how the process would record them. The job itself is
+a sample written for the migrator, not one from a legacy system: its table
+definitions are made up, and the same model wrote the code and the tests.
 
-## Intake and sequencing
+## Intake
 
-Per `docs/02-sequencing-and-prioritization.md`: the deterministic scan on
-`release_expired_holds.sql` returned risks including row locking, a
-savepoint, sequences, and multi-table writes (holds, stock, refunds, and
-the release log). Combined with
-business criticality (directly affects customer-facing inventory and
-refunds), this job was scored **High risk / Revenue-critical** and
-sequenced early, with **Tier 1 — full comparison** testing assigned per
-`docs/03-review-standards.md`.
+The scan on `release_expired_holds.sql` found row locking, a savepoint,
+sequences and writes to several tables (holds, stock, refunds, release log).
+The job affects customer inventory and refunds, so it's **High risk, revenue
+critical** (`docs/02-sequencing-and-prioritization.md`), sequenced early, with
+**Tier 1** testing.
 
-## Conversion tracker row (as it would appear)
+## Tracker row
 
 | Field | Value |
 |---|---|
 | Job name | `release_expired_holds` |
 | Risk tier | High |
 | Business criticality | Revenue-critical |
-| Testing tier | Tier 1 — full comparison |
-| Status | In review (not dev-and-testing-complete: open decisions have no named owner or date yet) |
-| `REQUIRES_DECISION` findings | `multi_table_transaction` (resolved: explicit MongoDB transaction), `row_locking` (stock lock changed to write-before-read with a 30s retry limit; difference remains), `savepoint` (open — replaced by writing the status back), `sequence_identity` (open — counters vs. ObjectId, gaps on retry) |
-| Known remaining differences from Oracle | `detail` field byte-length (multibyte SKUs); refund ID sequence gap after a retry; a stock row busy for more than 30s fails the run |
+| Testing tier | Tier 1: full comparison |
+| Status | In review (not done: open decisions have no owner or date yet) |
+| `REQUIRES_DECISION` findings | `multi_table_transaction` (partly open: transaction added; size against MongoDB's 60s default limit, and callers that rely on the commit, undecided), `row_locking` (partly open: stock lock is now write-before-read with a 30s retry limit; product owner still to accept that; other writers and readers of `lock_version` still to be confirmed), `savepoint` (open: replaced by writing the status back), `sequence_identity` (open: counters or ObjectId, gaps on retry) |
+| Known differences from Oracle | `detail` byte length (multibyte SKUs); gap in refund IDs after a retry; a stock row busy for over 30s fails the run |
 | Rollback procedure documented? | Not yet |
 
-## What actually happened, mapped to this playbook
+## What happened
 
-**Behavior tests caught the gap before an incident, not after.** The
-first translation compiled, had a `TODO(migration)` comment for every
-flagged decision, and passed `oracle-to-mongo-migrator`'s mechanical
-`check` — by the letter of a shallow review, it looked done. It used
-`PROPAGATION_NEVER`, which silently runs the whole job with no
-transaction at all. A failure partway through would have left holds
-released and stock already moved, with no rollback — exactly the "looks
-right, compiles, passes a shallow check, quietly wrong" failure mode
-`docs/01-program-overview.md` names as the single most expensive one this
-process exists to prevent.
+**Behavior tests caught it.** The first translation compiled, had a
+`TODO(migration)` comment for every flagged decision and passed the migrator's
+`check`. A quick review would have passed it. It used `PROPAGATION_NEVER`, so the
+whole job ran with no transaction. A failure halfway would have left holds
+released and stock moved, with nothing to roll back.
 
-This is also the concrete reason `docs/03-review-standards.md` separates
-"the mechanical check passed" from "the reviewer confirmed it", and lists
-transaction scope as its own checklist item. At the time, `check` verified
-the class name, `TODO` comments and compilation only. It now also rejects
-that setting and a multi-table job with no transaction, but it still does
-not show that the transaction covers the right writes.
+That's why `docs/03-review-standards.md` keeps "the check passed" apart from "the
+reviewer confirmed it", and gives transaction scope its own item. Back then,
+`check` only looked at the class name, `TODO`s and compilation. It now rejects
+that setting, and a multi-table job with no transaction, but it still can't tell
+whether the transaction covers the right writes.
 
-**Tier 1 testing is what actually proved the fix.** Behavior tests
-against real MongoDB initially showed 7 of 22 failing. After the fixes
-(the job now starts its own transaction; a busy stock row is locked by
-writing to it before reading, with retries for up to 30 seconds), 23 of
-23 passed, and comparison against real Oracle (23 Free, containerized)
-showed 19 of 21 passing — with the two remaining differences documented,
-not hidden, per checklist item 5.
+**Testing proved the fix.** Against real MongoDB, 7 of 22 behavior tests failed
+at first. After the fixes (the job starts its own transaction, and a busy stock
+row is locked by writing before reading, with up to 30 seconds of retries), 23 of
+23 passed. Against real Oracle (23 Free, in a container), 19 of 21 passed, and the
+two differences are written down (checklist item 5).
 
-**This would have been a risk-register entry and an escalation in
-real time.** Per `docs/04-risk-escalation.md`'s table: "a behavior-test
-comparison against Oracle reveals a difference nobody anticipated" →
-escalate to tech lead same day, pause "in review" status until resolved.
+**This would have been escalated the same day.** An unexpected difference from
+Oracle goes to the tech lead, and the job can be paused in review
+(`docs/04-risk-escalation.md`).
 
-**The open items didn't get silently closed.** Per
-`docs/01-program-overview.md`'s definition of "done" — all four
-properties, not three of four — this job's open decisions stay listed on
-its tracker row, not resolved by default because a deadline arrived.
-Until each decision is made, checklist item 1 isn't met and the job isn't
-done. The rollback procedure also still needs writing.
+**Open items stay open.** They're listed on the tracker row, and a deadline
+doesn't close them (`docs/01-program-overview.md`). Until each is decided, checklist item 1 fails and the job
+isn't done. It also needs a rollback procedure before cutover.
 
-## Risk register entries (as they would appear)
+## Risk register entries
 
 | Date raised | Category | Description | Resolution |
 |---|---|---|---|
-| (conversion start) | Testing scope | Should stock-row locking wait like Oracle, or fail after a bounded retry? | Bounded retry, 30s limit; added `lock_version` field — documented as a known behavioral difference, not resolved to full parity |
-| (during review) | Business decision needed | Is a `detail` field over 200 bytes (multibyte SKU) acceptable to succeed in Java where Oracle would fail the run? | Open — deferred to product owner, real column byte-length needs confirming first |
-| (during review) | Business decision needed | Is an extra sequence-number gap after a retry acceptable? | Open — deferred to product owner |
+| (conversion start) | Business decision needed | Should stock locking wait like Oracle, or give up after retrying? | Open, with product owner. For now: 30s retry limit and a `lock_version` field, recorded as a known difference |
+| (during review) | Business decision needed | A `detail` field over 200 bytes (multibyte SKU) fails in Oracle but succeeds in Java. Is that OK? | Open, with product owner. Real column length needs confirming first |
+| (during review) | Business decision needed | Is an extra gap in sequence numbers after a retry OK? | Open, with product owner |
 
-## What this example teaches a new engineer
+## What a new engineer should take from it
 
-This is exactly the case referenced in
-`docs/05-onboarding-new-engineers.md`'s week-1 walkthrough — not because
-it's simple, but because it's real: it shows a mechanical check passing
-on genuinely broken code, behavior tests catching it, and what a program
-process (tracker, risk register, escalation) needs to record so that the
-remaining gaps stay visible rather than quietly resolved off to the side.
+This is the walkthrough for week one (`docs/05-onboarding-new-engineers.md`). The
+job isn't complicated, but the failure really happened: a mechanical check passed
+broken code, behavior tests caught it, and the tracker and register keep the
+remaining gaps where people can see them.

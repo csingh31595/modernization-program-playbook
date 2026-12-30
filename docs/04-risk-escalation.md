@@ -1,39 +1,36 @@
 # Risk Escalation
 
-## The principle
+## The idea
 
-An engineer who's blocked or uncertain should be able to escalate within
-a day, not sit on it for a week hoping it resolves itself — the cost of
-a false-alarm escalation is a 15-minute conversation; the cost of a real
-risk sitting unescalated for two weeks is a missed program commitment
-that nobody saw coming until it was already late.
+If you're stuck or unsure, raise it within a day. A false alarm costs a
+15-minute chat. A real risk left alone for two weeks costs a missed commitment
+that nobody saw coming.
 
-## What gets escalated, and to whom
+## What to escalate, and to whom
 
 | Situation | Escalate to | Within |
 |---|---|---|
-| A conversion's `REQUIRES_DECISION` finding needs a business/product decision (e.g., is an extra sequence-number gap on retry acceptable?) | Product owner for that domain | 1 business day of discovery |
-| A conversion depends on another in-flight conversion that's now at risk of slipping | Tech lead, for re-sequencing | Same day |
-| A legacy job has no identifiable owner or documented purpose | Tech lead + engineering manager, jointly | 1 business day |
-| A behavior-test comparison against Oracle reveals a difference nobody anticipated | Tech lead immediately; may pause that conversion's "in review" status until resolved | Same day, do not wait for the next status meeting |
-| The monthly cadence is at risk of missing by more than 10% | Engineering manager, for stakeholder communication | As soon as it's identified as likely, not after it's certain |
-| A cross-team dependency (another team owns a consuming system) is unresponsive | Engineering manager, for cross-team escalation | After 2 business days of no response, not immediately on first contact |
+| A `REQUIRES_DECISION` finding needs a business or product call (is an extra sequence-number gap on retry OK?) | Product owner for that area | 1 business day of finding it |
+| A conversion depends on another that now looks likely to slip | Tech lead, to re-order | Same day |
+| A legacy job has no owner or no documented purpose | Tech lead and engineering manager together | 1 business day |
+| Testing against Oracle shows a difference nobody expected | Tech lead; the conversion may be paused in review until it's sorted | Same day, without waiting for the status meeting |
+| We're likely to miss the monthly target by more than 10% | Engineering manager, to tell stakeholders | As soon as it looks likely |
+| A team that owns a consuming system isn't responding | Engineering manager | After 2 business days of silence |
 
-## What escalation is not
+The product owner replies within 3 business days, with a decision or a date for
+one. Open decisions block merge, so if that passes, the tech lead takes it to the
+engineering manager.
 
-Escalation is not blame-assignment, and the process is explicitly framed
-that way to the team — an engineer who escalates a found risk early is
-doing exactly what the process asks for, not reporting a personal
-failure. A team that associates escalating with looking bad will stop
-escalating early, and risks will surface later and more expensively
-instead.
+## Escalating isn't blame
 
-## Escalation record-keeping
+An engineer who raises a risk early is doing their job, and the team needs to
+hear that said. Once people think escalating makes them look bad, they stop, and
+problems show up later when they cost more.
 
-Every escalation gets a one-line entry in the risk register
-(`templates/risk-register-template.md`) at the time it's raised — not
-reconstructed after the fact from memory during a retro. This is the
-same discipline as `resilient-order-pipeline`'s chaos-test results log or
-`pr-review-agent`'s eval results log: a record that's written in the
-moment is trustworthy; a record reconstructed later tends to
-unconsciously smooth over exactly the details that mattered.
+## Keeping a record
+
+Each escalation gets a line in the risk register
+(`templates/risk-register-template.md`) when it's raised, not rebuilt later for a
+retro. It's the same habit as the "Recorded runs" section in
+`resilient-order-pipeline`'s chaos test log. Notes written at the time can be
+trusted. Notes written afterwards tend to smooth over the details that mattered.

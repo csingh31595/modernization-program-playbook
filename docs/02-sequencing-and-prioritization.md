@@ -1,76 +1,86 @@
 # Sequencing and Prioritization
 
-## The queue is not FIFO, and it's not "easiest first"
+## Why not first-in-first-out, or easiest first
 
-Both of those feel fair and both produce the wrong outcome. FIFO ignores
-risk entirely — a trivial read-only job and a job that moves money both
-wait their turn equally, which means a genuinely risky job can sit
-untouched for months while the team works through a backlog of safe
-ones, and risk discovery (the whole point of doing this work carefully)
-gets pushed to the end of the program instead of distributed across it.
-"Easiest first" produces a dashboard that looks great for months and then
-cliffs hard once only the structurally hard jobs are left, with the team
-having built the least practice on exactly the category of work that
-needs it most.
+Both feel fair and both go wrong. First-in-first-out ignores risk, so a
+read-only job and a job that moves money wait the same, and a risky one can sit
+for months. Easiest first looks great for a while, then stalls when only the hard
+jobs are left and the team has had no practice on them.
 
-## The actual sequencing rubric
+## How a job is scored
 
-Each job entering the queue gets scored on two independent axes, not
-blended into one number (blending hides which axis is driving the
-priority, which matters for how a blocked job gets unblocked):
+Each job gets two priority scores. I keep them separate, because a single blended
+number hides why something is urgent, and that matters when it gets blocked.
 
-**Risk tier** — pulled directly from `oracle-to-mongo-migrator`'s
-registry categories (see `docs/03-review-standards.md`), not assessed
-freehand:
-- **High**: contains any `REQUIRES_DECISION`-severity category
-  (sequence identity, autonomous transactions, trigger bodies,
-  multi-table transactions, savepoints, row locking, ROWID usage,
-  external package calls).
-- **Medium**: contains only `REVIEW`-severity categories (bulk
-  operations, MERGE upserts, date truncation, month arithmetic,
-  fixed-scale numbers, empty-string comparisons, `DECODE`, `NOT IN`
-  subqueries).
-- **Low**: the deterministic scan returns nothing.
+**Risk tier** comes from the categories in `oracle-to-mongo-migrator`'s scan, not
+from gut feel:
 
-**Business criticality** — set by the product/stakeholder side, not
-engineering, using three tiers: revenue/compliance-critical,
-operationally important but not revenue-critical, and low-impact/legacy
-(candidates for deprecation rather than conversion at all — see below).
+- **High:** any `REQUIRES_DECISION` category (sequence identity, autonomous
+  transactions, trigger bodies, multi-table transactions, savepoints, row
+  locking, ROWID usage, external package calls).
+- **Medium:** only `REVIEW` categories (bulk operations, MERGE upserts, date
+  truncation, month arithmetic, fixed-scale numbers, empty-string comparisons,
+  `DECODE`, `NOT IN` subqueries).
+- **Low:** the scan finds nothing, and neither the translator nor the engineer
+  has raised a risk.
+
+The scan is only the floor. If the translator or an engineer finds a risk, the
+tier goes up: to High if it needs a decision, otherwise Medium. It can go up
+later but never down. A clean scan only means the fixed rules matched nothing.
+They match text, and there's no rule for things like `EXECUTE IMMEDIATE`, a
+`COMMIT` inside a loop, `WHEN OTHERS` or an unqualified procedure call.
+
+**Business criticality** is set by the product side, not engineering:
+revenue or compliance critical, important but not revenue critical, or
+low-impact/legacy.
+
+**Exposure** is recorded separately at intake, as yes or no, because the scan
+can't tell. Does the job touch money or inventory, or have an external contract?
+If yes, it goes to testing Tier 1 (`docs/03-review-standards.md`).
 
 ## Sequencing rule
 
-- **High risk + high criticality jobs go first**, deliberately, while the
-  team has the most bandwidth and the least conversion fatigue — not
-  last, as the "hard stuff at the end" instinct suggests. Early high-risk
-  conversions also produce the real examples that make
-  `docs/05-onboarding-new-engineers.md` concrete rather than theoretical.
-- **Low risk + low criticality jobs are a standing pool**, not sequenced
-  individually — used to fill schedule gaps (an engineer between
-  higher-risk assignments, a sprint with unexpected slack) and to give
-  newer engineers early wins per the onboarding plan.
-- **Medium-risk jobs fill the middle of the program**, sequenced loosely
-  by team bandwidth rather than a strict formula.
-- **A job with no identifiable owner on the legacy side gets flagged, not
-  skipped.** If nobody can explain what a job does or why, that's a
-  signal it might be a deprecation candidate, not a conversion candidate
-  — escalate per `docs/04-risk-escalation.md` rather than silently
-  converting something that may not need to exist anymore.
+- **Order by risk tier, then by criticality.** High-risk jobs go first, while the
+  team has the most energy. Leaving the hard ones to the end is tempting and a
+  mistake. Doing them early also gives new joiners real examples to learn from
+  (`docs/05-onboarding-new-engineers.md`).
+- **Low risk, low criticality jobs form a standing pool.** They fill gaps between
+  harder work and give newer engineers early wins.
+- **Low-impact or legacy jobs are checked for retirement first**, whatever their
+  risk tier.
+- **A job nobody owns gets flagged, not skipped.** If no one can say what it does
+  or why, it may not need converting at all. Escalate it
+  (`docs/04-risk-escalation.md`).
+
+## Retiring a job
+
+The product owner decides, and the tech lead confirms nothing uses the job's
+output. Switch its schedule off for at least one full business cycle before
+removing it, so it's easy to turn back on. Note the reason on the tracker row and
+mark it Retired. It doesn't count as a conversion.
 
 ## Dependency mapping
 
-Before sequencing, every job gets checked for:
-- **Data dependencies** — does it read/write tables another in-flight
-  conversion also touches? If so, sequence them together or with an
-  explicit ordering, never in parallel with unclear precedence.
-- **Trigger dependencies** — a job's deterministic scan flags
-  `trigger_body` risk when it depends on being invoked as a trigger; the
-  table(s) it's attached to need their conversion status tracked
-  alongside it, not treated as a separate, unrelated item.
-- **Upstream/downstream job dependencies** — does another legacy job
-  consume this one's output in a format-sensitive way? That consuming
-  job's conversion timeline needs to be considered before converting the
-  producer.
+Before ordering the queue, check each job for:
 
-This mapping is maintained in the risk register
-(`templates/risk-register-template.md`), not re-derived from memory
-every planning cycle.
+- **Shared data.** Does another conversion in flight read or write the same
+  tables? Then do them together, or agree the order.
+- **Triggers.** A `trigger_body` finding means the job depends on being run as a
+  trigger. Track the tables it hangs off along with it.
+- **Upstream and downstream jobs.** If another job reads this one's output and
+  cares about the format, plan its timing before converting this one.
+- **Behavior in the database.** For every table the job writes, list triggers,
+  constraints, foreign keys, cascades and column defaults. None of that is in the
+  job's source and MongoDB won't do it for you, so each one needs a decision.
+
+The mapping lives in the risk register
+(`templates/risk-register-template.md`), so nobody has to rebuild it from memory
+each planning cycle.
+
+## Shared data model
+
+Before translating jobs that share data, agree on collections, field names, types
+and counters, and record them with the mapping. Two translations done separately
+can easily name the same field differently. Applications using that data follow
+the same definitions, and each one has an owner on the tracker
+(`templates/conversion-tracker-template.md`).
